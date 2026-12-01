@@ -70,13 +70,22 @@ these limits:
   examples, tests or docs, and never print them in logs.
 - Use made-up birth data for examples and tests.
 - Ask before sending real birth data to any outside LLM API.
+- Birth details sent from the N810 travel unencrypted. The server must not
+  log them or keep them after it has answered the request.
 
 ## Astrology content
 
-- Tropical zodiac and Placidus houses, unless told otherwise.
+- Tropical zodiac and Placidus houses, calculated with Swiss Ephemeris.
 - Placement descriptions should invite reflection ("you may notice…")
   rather than make predictions or claims about the user's fate.
 - Reference text (placements, houses, aspects) lives in `data/`.
+
+## License
+
+The project is AGPL-3.0, because it uses Swiss Ephemeris (`pyswisseph`),
+which is AGPL. AGPL's network rule applies: the server is a service people
+use, so its source must stay public in this repo. Ask before adding any
+dependency, and check that its license is compatible with AGPL.
 
 ## What you may do without asking
 
