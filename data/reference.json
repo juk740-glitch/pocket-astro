@@ -1,0 +1,43 @@
+{
+  "planets": {
+    "Sun": "The Sun speaks to identity and what helps you feel alive.",
+    "Moon": "The Moon speaks to feelings, comfort and what helps you feel safe.",
+    "Rising": "The Rising sign speaks to first impressions and how you meet the world.",
+    "Mercury": "Mercury speaks to thinking, learning and conversation.",
+    "Venus": "Venus speaks to affection, beauty and what you value.",
+    "Mars": "Mars speaks to drive, desire and how you act on them.",
+    "Jupiter": "Jupiter speaks to growth, curiosity and belief.",
+    "Saturn": "Saturn speaks to patience, limits and responsibility.",
+    "Uranus": "Uranus speaks to change, independence and originality. It stays in one sign for about seven years, so people your age share this sign.",
+    "Neptune": "Neptune speaks to dreams, imagination and compassion. It stays in one sign for about fourteen years, so your generation shares this sign.",
+    "Pluto": "Pluto speaks to depth, power and transformation. It stays in one sign for over a decade, so your generation shares this sign."
+  },
+  "signs": {
+    "Aries": "In Aries, you may notice a pull toward directness and starting things. Where do you like to go first?",
+    "Taurus": "In Taurus, you may notice a pull toward steadiness and simple pleasures. What helps you slow down?",
+    "Gemini": "In Gemini, you may notice a pull toward variety and questions. What are you curious about lately?",
+    "Cancer": "In Cancer, you may notice a pull toward care and memory. What feels like home to you?",
+    "Leo": "In Leo, you may notice a pull toward warmth and self-expression. When do you feel most seen?",
+    "Virgo": "In Virgo, you may notice a pull toward detail and being useful. What do you enjoy improving?",
+    "Libra": "In Libra, you may notice a pull toward balance and company. What does fairness mean to you?",
+    "Scorpio": "In Scorpio, you may notice a pull toward depth and privacy. What do you want to understand fully?",
+    "Sagittarius": "In Sagittarius, you may notice a pull toward adventure and meaning. What are you searching for?",
+    "Capricorn": "In Capricorn, you may notice a pull toward structure and long-term goals. What are you building?",
+    "Aquarius": "In Aquarius, you may notice a pull toward new ideas and community. Where do you think differently?",
+    "Pisces": "In Pisces, you may notice a pull toward imagination and empathy. What do you daydream about?"
+  },
+  "houses": {
+    "1": "The 1st house is about self and presence. You may notice this theme in how you begin things.",
+    "2": "The 2nd house is about resources and worth. You may notice this theme in what you keep and value.",
+    "3": "The 3rd house is about communication and surroundings. You may notice this theme in everyday exchanges.",
+    "4": "The 4th house is about home and roots. You may notice this theme in family and private life.",
+    "5": "The 5th house is about creativity and play. You may notice this theme in what you make and enjoy.",
+    "6": "The 6th house is about routines and care. You may notice this theme in daily habits and work.",
+    "7": "The 7th house is about partnership. You may notice this theme in your close one-on-one bonds.",
+    "8": "The 8th house is about trust and change. You may notice this theme in what you share deeply.",
+    "9": "The 9th house is about exploration and belief. You may notice this theme in travel and study.",
+    "10": "The 10th house is about calling and public life. You may notice this theme in your ambitions.",
+    "11": "The 11th house is about friends and hopes. You may notice this theme in groups you belong to.",
+    "12": "The 12th house is about rest and the inner world. You may notice this theme in solitude and dreams."
+  }
+}

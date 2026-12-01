@@ -19,28 +19,41 @@ reflection journal. It is a semester project for PSAM 5600 (Parsons, Fall 2026).
 Do the heavy work (computing planet positions, moon phases, LLM calls,
 modern HTTPS) on the server. The N810 shows results and must stay fast.
 
-- The app's pages live on the N810 and open without a network.
-- The birth chart is the exception. A form on the N810 sends birth details
-  to the server over plain HTTP when Wi-Fi is on. The server calculates the
-  chart with Swiss Ephemeris (`pyswisseph`) and sends it back as a page the
-  N810 can show. If the server can't be reached, the form must say so
-  clearly instead of failing silently.
-- Plain HTTP, not HTTPS, because the N810's TLS is too old for modern HTTPS.
+- The app should work with no network once its data is on the device.
+  The server produces data files (for example, precomputed positions for the
+  coming months) that are copied to the N810, rather than the N810 asking
+  the server for data while you use it.
 
-## The interface: offline HTML in the N810's browser
+## The interface: offline HTML pages in MicroB (decided 2026-11-18)
 
-Decided on 2026-10-21. The app is a set of HTML pages with simple JavaScript,
-opened in the N810's built-in browser (MicroB, an old Gecko engine). The user
-opens it from a "Web shortcut" applet on the home screen.
+The app has a real graphical interface, not a terminal one: HTML pages with
+simple JavaScript, opened as files in the N810's built-in browser (MicroB).
+This was chosen after testing the device; see `docs/device-test-results.md`.
+BusyBox has no web server, so a web server on the device was dropped.
 
-- There is no Python on the N810 (checked 2026-10-21). Nothing written in
-  Python runs on the device; Python belongs in `server/`.
-- There is no root on the N810 (it would need R&D mode, which is not
-  enabled). Don't plan anything that needs root, such as an app-menu launcher.
-- Assume an old engine: no modern JS syntax (no `let`, `const`, arrow
-  functions, `fetch` or promises), no build tools, no frameworks.
-- A page working in a modern browser proves nothing. It has to be checked in
-  MicroB on the N810.
+**Update, 2026-12-01:** Python 2.5 with `gtk` and `hildon` is now installed on
+the N810 (reported by the user; it was missing in November). The 2026-12-02
+demo stays on HTML. After it, the user wants to plan a Python app that the
+N810 starts into, with a hidden way back to the Nokia desktop. Nothing is
+designed yet: plan it with the user first, and don't switch routes, or set
+anything to start at boot, without asking. A tested way back must come first.
+
+MicroB is a pre-release Gecko 1.9 engine from 2008. Code for it must follow
+these limits:
+
+- **JavaScript from 2007 only:** `var` and `function`. No `let`/`const`, arrow
+  functions, template strings, classes, promises, build tools or frameworks.
+- **No built-in JSON reader:** the server writes data as `.js` files that set
+  one variable (for example `var PA_POSITIONS = {...};`), loaded with
+  `<script src>`.
+- **Saving data means cookies.** There is no localStorage. Journal entries are
+  stored in cookies (about 4 KB each), so keep entries short.
+- **Drawing uses `<canvas>`**, which can draw shapes but not text. There is no
+  SVG. Put labels in HTML on top of the canvas, or draw them on the server.
+- **Fonts lack astrology symbols** (only ☉ ♂ ♀ render). Every other symbol is
+  a small image made on the server.
+- Pages live in `/home/user/MyDocs/` on the N810 and are opened as
+  `file:///...` URLs, with no network needed.
 
 ## Rules for code on the N810
 
