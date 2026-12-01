@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - Today's Sky</title>
+<!--
+  Today's Sky: where each planet is today, which ones are retrograde, and
+  the Moon's phase. Data comes from data/positions-data.js, which the server
+  writes (server/build_device_data.py). Works offline.
+
+  Shows the N810's own date. To show another day, open
+  today.html?date=2026-12-02 or use the Previous / Next buttons.
+
+  Old-engine rules (MicroB is Gecko 1.9 alpha): var and function only, no
+  JSON, no text on canvas, no rgba colours.
+-->
+<style type="text/css">
+  body { margin: 0; padding: 0; background: #0b1030; color: #f3ead3;
+         font-family: sans-serif; font-size: 18px; }
+  #top { background: #161d4a; padding: 6px 12px; border-bottom: 2px solid #d4a017; }
+  #top h1 { margin: 0; font-size: 22px; color: #d4a017; display: inline; }
+  #top .date { float: right; font-size: 20px; padding-top: 2px; }
+  #left { float: left; width: 210px; padding: 10px 0 0 12px; text-align: center; }
+  #right { margin-left: 236px; padding: 6px 12px 0 0; }
+  #phase { font-size: 20px; margin-top: 4px; color: #fff; }
+  #lit { font-size: 16px; color: #b8b0d8; }
+  #retro { margin-top: 14px; font-size: 16px; color: #b8b0d8; text-align: left; }
+  #retro b { color: #ff9a8a; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 3px 6px; border-bottom: 1px solid #252c5c; height: 30px; }
+  td.sym { width: 30px; text-align: center; }
+  td.sym img { width: 26px; height: 26px; vertical-align: middle; }
+  td.planet { width: 90px; }
+  td.deg { width: 70px; text-align: right; font-family: monospace; font-size: 18px; }
+  td.rx { width: 40px; }
+  .rxbadge { background: #a3302a; color: #fff; font-size: 14px; font-weight: bold;
+             padding: 1px 5px; -moz-border-radius: 6px; border-radius: 6px; }
+  #nav { clear: both; padding: 10px 12px; }
+  #nav a { color: #0b1030; background: #d4a017; text-decoration: none; font-size: 18px;
+           padding: 6px 14px; margin-right: 8px; -moz-border-radius: 8px; border-radius: 8px; }
+  #message { padding: 20px; font-size: 20px; color: #ff9a8a; }
+</style>
+<script type="text/javascript" src="data/positions-data.js"></script>
+</head>
+<body>
+<div id="top"><span class="date" id="date"></span><h1>Today's Sky</h1></div>
+<div id="message" style="display: none;"></div>
+<div id="content">
+  <div id="left">
+    <canvas id="moon" width="150" height="150"></canvas>
+    <div id="phase"></div>
+    <div id="lit"></div>
+    <div id="retro"></div>
+  </div>
+  <div id="right"><table id="planets"></table></div>
+</div>
+<div id="nav">
+  <a href="index.html">Home</a>
+  <a href="#" id="prev">&lt; Previous day</a>
+  <a href="#" id="today">Today</a>
+  <a href="#" id="next">Next day &gt;</a>
+</div>
+
+<script type="text/javascript">
+var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+                   "August", "September", "October", "November", "December"];
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
+/* "2026-12-02" for a Date, using the device's own local date. */
+function dateKey(d) {
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+/* Date from "2026-12-02" (local time, noon, so time zones can't shift the day). */
+function keyToDate(key) {
+  var parts = key.split("-");
+  return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1,
+                  parseInt(parts[2], 10), 12, 0, 0);
+}
+
+function niceDate(key) {
+  var d = keyToDate(key);
+  return DAY_NAMES[d.getDay()] + " " + d.getDate() + " " +
+         MONTH_NAMES[d.getMonth()] + " " + d.getFullYear();
+}
+
+/* The date asked for in the address (?date=2026-12-02), or the device's today. */
+function wantedDate() {
+  var m = location.search.match(/date=(\d{4}-\d{2}-\d{2})/);
+  return m ? m[1] : dateKey(new Date());
+}
+
+function findDay(key) {
+  var i;
+  for (i = 0; i < PA_DAYS.length; i++) {
+    if (PA_DAYS[i].date === key) { return PA_DAYS[i]; }
+  }
+  return null;
+}
+
+function goTo(key) {
+  location.href = location.pathname + "?date=" + key;
+}
+
+function shiftDays(key, n) {
+  var d = keyToDate(key);
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+
+/* Draw the Moon's phase. angle: 0 = New, 90 = First Quarter, 180 = Full. */
+function drawMoon(canvas, angle) {
+  var ctx = canvas.getContext("2d");
+  var cx = canvas.width / 2, cy = canvas.height / 2, r = canvas.width / 2 - 6;
+  var lit = "#f3ead3", dark = "#2a3160";
+  var rad = angle * Math.PI / 180;
+  var waxing = angle < 180;
+  var w = Math.abs(Math.cos(rad)) * r;  /* half-width of the shadow line */
+
+  /* Whole disc dark. */
+  ctx.fillStyle = dark;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2, false);
+  ctx.fill();
+
+  /* Lit half: right side while waxing, left side while waning. */
+  ctx.fillStyle = lit;
+  ctx.beginPath();
+  if (waxing) {
+    ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2, false);
+  } else {
+    ctx.arc(cx, cy, r, Math.PI / 2, Math.PI * 3 / 2, false);
+  }
+  ctx.fill();
+
+  /* An ellipse in the middle widens the lit part (gibbous) or
+     narrows it (crescent). */
+  if (w > 0.5) {
+    ctx.fillStyle = (angle > 90 && angle < 270) ? lit : dark;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(w / r, 1);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2, false);
+    ctx.restore();
+    ctx.fill();
+  }
+
+  /* Thin outline so a New Moon is still visible. */
+  ctx.strokeStyle = "#5a63a0";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2, false);
+  ctx.stroke();
+}
+
+function symbolImg(file, label) {
+  var img = document.createElement("img");
+  img.src = "img/" + file + ".png";
+  img.alt = label.substring(0, 2);
+  img.title = label;
+  return img;
+}
+
+function cell(row, className, child) {
+  var td = document.createElement("td");
+  td.className = className;
+  if (typeof child === "string") {
+    td.appendChild(document.createTextNode(child));
+  } else if (child) {
+    td.appendChild(child);
+  }
+  row.appendChild(td);
+  return td;
+}
+
+function showDay(day) {
+  var table = document.getElementById("planets");
+  var retro = [];
+  var i, p, name, sign, tr, badge;
+
+  document.getElementById("date").innerHTML = niceDate(day.date);
+  document.getElementById("phase").innerHTML = day.moon.phase;
+  document.getElementById("lit").innerHTML = day.moon.lit + "% lit";
+  drawMoon(document.getElementById("moon"), day.moon.angle);
+
+  for (i = 0; i < day.planets.length; i++) {
+    p = day.planets[i];
+    name = PA_PLANET_NAMES[i];
+    sign = PA_SIGN_NAMES[p[0]];
+    tr = document.createElement("tr");
+    cell(tr, "sym", symbolImg("planet-" + name.toLowerCase(), name));
+    cell(tr, "planet", name);
+    cell(tr, "deg", p[1] + "°" + pad(p[2]) + "'");
+    cell(tr, "sym", symbolImg("sign-" + sign.toLowerCase(), sign));
+    cell(tr, "sign", sign);
+    if (p[3] === 1) {
+      badge = document.createElement("span");
+      badge.className = "rxbadge";
+      badge.appendChild(document.createTextNode("Rx"));
+      cell(tr, "rx", badge);
+      retro.push(name);
+    } else {
+      cell(tr, "rx", "");
+    }
+    table.appendChild(tr);
+  }
+
+  document.getElementById("retro").innerHTML = retro.length > 0 ?
+    "Retrograde now:<br><b>" + retro.join(", ") + "</b><br>Rx = retrograde: looks like it's moving backward from Earth" :
+    "No planets are retrograde today.";
+}
+
+function showMessage(text) {
+  document.getElementById("content").style.display = "none";
+  var m = document.getElementById("message");
+  m.innerHTML = text;
+  m.style.display = "block";
+}
+
+function start() {
+  var key = wantedDate();
+  var day;
+
+  document.getElementById("prev").onclick = function () { goTo(shiftDays(key, -1)); return false; };
+  document.getElementById("next").onclick = function () { goTo(shiftDays(key, 1)); return false; };
+  document.getElementById("today").onclick = function () { goTo(dateKey(new Date())); return false; };
+
+  if (typeof PA_DAYS === "undefined") {
+    showMessage("The planet data file is missing. Copy the data folder " +
+                "(data/positions-data.js) next to this page.");
+    return;
+  }
+  day = findDay(key);
+  if (!day) {
+    document.getElementById("date").innerHTML = niceDate(key);
+    showMessage("No planet data for " + niceDate(key) + ". The data covers " +
+                niceDate(PA_DAYS[0].date) + " to " +
+                niceDate(PA_DAYS[PA_DAYS.length - 1].date) +
+                ". Make a new data file on the server, or check the N810's date.");
+    return;
+  }
+  showDay(day);
+}
+
+start();
+</script>
+</body>
+</html>
