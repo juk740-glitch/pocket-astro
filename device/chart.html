@@ -4,126 +4,101 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>Pocket Astro - Birth Chart</title>
 <!--
-  Birth Chart: a list of placements. Tap one to read about it.
-  Data comes from data/chart-data.js (server/build_chart.py). Works offline.
-  Old-engine rules: var and function only, no JSON, no rgba colours.
+  Birth Chart: a wheel to tap, the closest aspects, and a reading. The wheel
+  (img/chart-wheel.png) and data (data/chart-data.js) both come from
+  server/build_chart.py. Works offline.
+  Old-engine rules: var and function only, no JSON, no text on canvas.
 -->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<script type="text/javascript" src="retro.js"></script>
 <style type="text/css">
-  body { margin: 0; padding: 0; background: #0b1030; color: #f3ead3;
-         font-family: sans-serif; font-size: 17px; }
-  #top { background: #161d4a; padding: 5px 12px; border-bottom: 2px solid #d4a017; }
-  #top h1 { margin: 0; font-size: 21px; color: #d4a017; display: inline; }
-  #top a { float: right; color: #f3ead3; font-size: 17px; padding-top: 2px; }
-  #list { float: left; width: 405px; }
-  #detail { margin-left: 420px; padding: 10px 14px 0 0; }
-  #detail h2 { margin: 0; font-size: 21px; color: #d4a017; }
-  #detail p { margin: 9px 0; line-height: 1.3; }
-  #where { color: #b8b0d8; }
-  table { border-collapse: collapse; width: 100%; }
-  tr { cursor: pointer; }
-  tr.on td { background: #2a3160; }
-  td { padding: 0 5px; border-bottom: 1px solid #252c5c; height: 30px; }
-  td.sym { width: 28px; text-align: center; color: #d4a017; font-size: 14px; }
-  td.sym img { width: 26px; height: 26px; vertical-align: middle; }
-  td.deg { text-align: right; }
-  td.house { width: 34px; text-align: right; color: #b8b0d8; }
-  td.rx { width: 24px; color: #ff9a8a; font-size: 14px; }
-  #message { padding: 20px; font-size: 20px; color: #ff9a8a; }
+  #page { height: 440px; }
+  a.hit { position: absolute; width: 24px; height: 24px; border: 2px solid transparent;
+          background-image: url(img/retro/blank.png); }
+  a.on { border-color: #121212; }
+  #reading { position: absolute; left: 410px; top: 200px; width: 286px; }
+  #reading p { margin: 0 0 7px 0; line-height: 17px; font-size: 14px; }
 </style>
 <script type="text/javascript" src="data/chart-data.js"></script>
 </head>
 <body>
-<div id="top"><a href="index.html">Home</a><h1 id="title">Birth Chart</h1></div>
-<div id="message" style="display: none;"></div>
-<div id="content">
-  <div id="list"><table><tbody id="rows"></tbody></table></div>
-  <div id="detail">
-    <h2 id="heading"></h2>
-    <div id="where"></div>
-    <p id="planettext"></p>
-    <p id="signtext"></p>
-    <p id="housetext"></p>
-    <p id="rxtext"></p>
-  </div>
+<div id="page">
+  <img src="img/retro/head-chart.png" alt="Birth Chart" style="left: 0px; top: 0px;">
+  <img src="img/chart-wheel.png" alt="" style="left: 0px; top: 42px;">
+  <a class="link" href="index.html" style="left: 636px; top: 6px;">Home</a>
+  <a class="link" href="#" id="prev" style="left: 408px; top: 136px;">Previous</a>
+  <a class="link" href="#" id="next" style="left: 500px; top: 136px;">Next</a>
+  <div id="heading"></div>
+  <div id="reading"></div>
 </div>
 
 <script type="text/javascript">
-var rowList = [];
+var page = document.getElementById("page");
+var hits = [];
+var current = 0;
 
-function pad(n) {
-  return n < 10 ? "0" + n : "" + n;
-}
-
-function setText(id, text) {
-  var e = document.getElementById(id);
-  e.innerHTML = "";
-  e.appendChild(document.createTextNode(text));
-}
-
-function degreeText(p) {
-  return p.degree + "°" + pad(p.minutes) + "'";
-}
-
-function symbolImg(file, label) {
-  var img = document.createElement("img");
-  img.src = "img/" + file + ".png";
-  img.alt = label.substring(0, 2);
-  return img;
-}
-
-function cell(row, className, child) {
-  var td = document.createElement("td");
-  td.className = className;
-  if (typeof child === "string") {
-    td.appendChild(document.createTextNode(child));
-  } else {
-    td.appendChild(child);
-  }
-  row.appendChild(td);
+function paragraph(text) {
+  var p = document.createElement("p");
+  p.appendChild(document.createTextNode(text));
+  document.getElementById("reading").appendChild(p);
 }
 
 function select(index) {
-  var p = PA_CHART.placements[index];
-  var i;
-  for (i = 0; i < rowList.length; i++) {
-    rowList[i].className = (i === index) ? "on" : "";
+  var list = PA_CHART.placements;
+  var heading = document.getElementById("heading");
+  var i, p, rising;
+  current = (index + list.length) % list.length;
+  p = list[current];
+  rising = p.name === "Rising";
+  for (i = 0; i < hits.length; i++) {
+    hits[i].className = (i === current) ? "hit on" : "hit";
   }
-  setText("heading", p.name + " in " + p.sign);
-  setText("where", degreeText(p) + (p.name === "Rising" ? "" : ", house " + p.house));
-  setText("planettext", PA_TEXT.planets[p.name]);
-  setText("signtext", PA_TEXT.signs[p.sign]);
-  setText("housetext", p.name === "Rising" ?
-    "The Rising sign marks where the 1st house begins." : PA_TEXT.houses[p.house]);
-  setText("rxtext", p.rx === 1 ?
-    "Retrograde at birth: you may notice this energy turning inward." : "");
+  heading.innerHTML = "";
+  typeOut(heading, 410, 164, p.name + " IN " + p.sign);
+  typeOut(heading, 410, 180, pad(p.degree) + "\u00B0" + pad(p.minutes) + "'" +
+          (rising ? "" : "  HOUSE " + p.house) + (p.rx === 1 ? "  RX" : ""));
+  document.getElementById("reading").innerHTML = "";
+  paragraph(PA_TEXT.planets[p.name]);
+  paragraph(PA_TEXT.signs[p.sign]);
+  paragraph(rising ? "The Rising sign marks where the 1st house begins." : PA_TEXT.houses[p.house]);
+  if (p.rx === 1) { paragraph("Retrograde at birth: you may notice this energy turning inward."); }
 }
 
-function addRow(index) {
+/* An invisible square over a symbol on the wheel, so it can be tapped. */
+function addHit(index) {
   var p = PA_CHART.placements[index];
-  var tr = document.createElement("tr");
-  cell(tr, "sym", p.name === "Rising" ? "AC" :
-    symbolImg("planet-" + p.name.toLowerCase(), p.name));
-  cell(tr, "planet", p.name);
-  cell(tr, "sym", symbolImg("sign-" + p.sign.toLowerCase(), p.sign));
-  cell(tr, "sign", p.sign);
-  cell(tr, "deg", degreeText(p));
-  cell(tr, "house", "H" + p.house);
-  cell(tr, "rx", p.rx === 1 ? "Rx" : "");
-  tr.onclick = function () { select(index); };
-  document.getElementById("rows").appendChild(tr);
-  rowList.push(tr);
+  var a = document.createElement("a");
+  a.href = "#";
+  a.title = p.name;
+  a.className = "hit";
+  a.style.left = (p.x - 14) + "px";
+  a.style.top = (42 + p.y - 14) + "px";
+  a.onclick = function () { select(index); return false; };
+  page.appendChild(a);
+  hits.push(a);
+}
+
+function addAspect(index) {
+  var a = PA_CHART.aspects[index];
+  var x = 410 + 146 * Math.floor(index / 3);
+  var y = 64 + 23 * (index % 3);
+  addImage(page, x, y, a[0], a[0].substring(0, 2));
+  addImage(page, x + 24, y, "aspect-" + a[1], a[1]);
+  addImage(page, x + 48, y, a[2], a[2].substring(0, 2));
+  typeOut(page, x + 78, y + 3, a[3] + "\u00B0" + pad(a[4]));
 }
 
 function start() {
   var i;
   if (typeof PA_CHART === "undefined") {
-    document.getElementById("content").style.display = "none";
-    document.getElementById("message").style.display = "block";
-    setText("message", "The chart file is missing. Copy data/chart-data.js to the N810.");
+    typeOut(page, 410, 60, "THE CHART FILE IS MISSING.");
     return;
   }
-  setText("title", PA_CHART.name + "'s Birth Chart");
-  for (i = 0; i < PA_CHART.placements.length; i++) { addRow(i); }
+  typeOut(page, 410, 46, "CLOSEST ASPECTS");
+  for (i = 0; i < PA_CHART.aspects.length; i++) { addAspect(i); }
+  for (i = 0; i < PA_CHART.placements.length; i++) { addHit(i); }
+  document.getElementById("prev").onclick = function () { select(current - 1); return false; };
+  document.getElementById("next").onclick = function () { select(current + 1); return false; };
   select(0);
 }
 

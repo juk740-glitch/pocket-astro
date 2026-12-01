@@ -26,3 +26,4 @@ tmp/
 
 # Chart made from private birth data, only for copying to the N810
 device/data/chart-data.js
+device/img/chart-wheel.png
