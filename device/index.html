@@ -3,24 +3,122 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>Pocket Astrologer</title>
-<!-- Home menu. Plain links, no JavaScript. -->
-<style type="text/css">
-  body { margin: 0; padding: 0; background: #0b1030; color: #f3ead3;
-         font-family: sans-serif; text-align: center; }
-  h1 { margin: 24px 0 4px 0; font-size: 34px; color: #d4a017; }
-  p { margin: 0 0 22px 0; font-size: 18px; color: #b8b0d8; }
-  a { display: block; width: 440px; margin: 0 auto 14px auto; padding: 14px 0;
-      background: #161d4a; color: #f3ead3; border: 2px solid #d4a017;
-      font-size: 24px; text-decoration: none;
-      -moz-border-radius: 12px; border-radius: 12px; }
-  img { width: 26px; height: 26px; border: 0; vertical-align: middle; margin-right: 10px; }
-</style>
+<!--
+  Home: a wheel of where the planets are on the N810's date, the next full
+  moon, current retrograde periods, and the menu. To show another day,
+  open index.html?date=2026-12-02. Works offline.
+
+  Text is "printed" from img/retro/type.png, one letter at a time, so the
+  typeface is the same on any device. The menu works without JavaScript.
+  Old-engine rules: var and function only, no JSON, no text on canvas.
+-->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<script type="text/javascript" src="data/positions-data.js"></script>
+<script type="text/javascript" src="retro.js"></script>
+<script type="text/javascript" src="data/events-data.js"></script>
 </head>
 <body>
-<h1>Pocket Astrologer</h1>
-<p>How do you fit into the cosmos?</p>
-<a href="today.html"><img src="img/planet-moon.png" alt="">Today's Sky</a>
-<a href="chart.html"><img src="img/planet-sun.png" alt="">Birth Chart</a>
-<a href="journal.html"><img src="img/planet-mercury.png" alt="">Journal</a>
+<div id="page">
+  <img src="img/retro/wheel.png" alt="" style="left: 0px; top: 26px;">
+  <img src="img/retro/title.png" alt="Pocket Astrologer" style="left: 356px; top: 4px;">
+  <a href="today.html"><img src="img/retro/menu-today.png" alt="Today's Sky" style="left: 356px; top: 268px;"></a>
+  <a href="chart.html"><img src="img/retro/menu-chart.png" alt="Birth Chart" style="left: 356px; top: 308px;"></a>
+  <a href="journal.html"><img src="img/retro/menu-journal.png" alt="Journal" style="left: 356px; top: 348px;"></a>
+</div>
+
+<script type="text/javascript">
+var CENTRE_X = 172, CENTRE_Y = 198;   /* middle of the wheel on the page */
+var LEFT = 356;                       /* left edge of the text column */
+var page = document.getElementById("page");
+
+function typeCentred(y, text) {
+  typeOut(page, CENTRE_X - text.length * 5, y, text);
+}
+
+/* Put each planet at its place in the zodiac. If it would overlap one already
+   placed, step inward, then sideways, but never into a different sign. */
+function drawPlanets(day) {
+  var lanes = [122, 98, 76];
+  var nudges = [0, 5, -5, 10, -10, 15, -15, 20, -20, 25, -25];
+  var placed = [];
+  var i, j, k, n, p, degree, angle, x, y, clear;
+  for (i = 0; i < day.planets.length; i++) {
+    p = day.planets[i];
+    clear = false;
+    for (n = 0; n < nudges.length * lanes.length && !clear; n++) {
+      j = n % lanes.length;
+      degree = p[1] + p[2] / 60 + nudges[(n - j) / lanes.length];
+      if (n >= lanes.length && (degree < 2 || degree > 28)) { continue; }
+      angle = (180 + p[0] * 30 + degree) * Math.PI / 180;
+      x = CENTRE_X + lanes[j] * Math.cos(angle);
+      y = CENTRE_Y - lanes[j] * Math.sin(angle);
+      clear = true;
+      for (k = 0; k < placed.length; k++) {
+        if (Math.abs(placed[k][0] - x) < 22 && Math.abs(placed[k][1] - y) < 22) { clear = false; }
+      }
+    }
+    placed.push([x, y]);
+    addImage(page, Math.round(x - 12), Math.round(y - 12), PA_PLANET_NAMES[i],
+             PA_PLANET_NAMES[i].substring(0, 2));
+  }
+}
+
+/* When a planet's current retrograde began and ends: "JUL 26 - DEC 10". */
+function retroPeriod(planet, key) {
+  var from = "", to = "";
+  var i, e;
+  for (i = 0; i < PA_STATIONS.length; i++) {
+    e = PA_STATIONS[i];
+    if (e[1] === planet && e[2] === 1 && e[0] <= key) { from = shortDate(e[0]); }
+    if (e[1] === planet && e[2] === 0 && e[0] >= key && to === "") { to = shortDate(e[0]); }
+  }
+  return from + " - " + to;
+}
+
+/* Lines for the text column: next full moon and current retrogrades. */
+function newsLines(day, key) {
+  var lines = [];
+  var i, moon, name;
+  for (i = 0; i < PA_FULL_MOONS.length; i++) {
+    moon = PA_FULL_MOONS[i];
+    if (moon[0] >= key) {
+      lines.push("NEXT FULL MOON");
+      lines.push("  " + shortDate(moon[0]) + " IN " + PA_SIGN_NAMES[moon[1]]);
+      lines.push("");
+      break;
+    }
+  }
+  lines.push("IN RETROGRADE");
+  for (i = 0; i < day.planets.length; i++) {
+    if (day.planets[i][3] === 1) {
+      name = PA_PLANET_NAMES[i] + "       ";
+      lines.push("  " + name.substring(0, 9) + retroPeriod(i, key));
+    }
+  }
+  if (lines[lines.length - 1] === "IN RETROGRADE") { lines.push("  NONE TODAY"); }
+  return lines;
+}
+
+function start() {
+  var key = wantedDate();
+  var d = keyToDate(key);
+  var day = findDay(key);
+  var i, lines;
+  typeCentred(171, DAYS[d.getDay()] + " " + shortDate(key));
+  typeCentred(189, "" + d.getFullYear());
+  if (!day || typeof PA_FULL_MOONS === "undefined") {
+    typeOut(page, LEFT, 100, "NO SKY DATA FOR THIS DATE.");
+    typeOut(page, LEFT, 120, "CHECK THE N810'S CLOCK.");
+    return;
+  }
+  typeCentred(207, day.moon.phase.replace("Quarter", "QTR").replace("Waxing", "WAX")
+                            .replace("Waning", "WAN").replace("Crescent", "CRES").replace("Gibbous", "GIB"));
+  drawPlanets(day);
+  lines = newsLines(day, key);
+  for (i = 0; i < lines.length; i++) { typeOut(page, LEFT, 98 + i * 18, lines[i]); }
+}
+
+start();
+</script>
 </body>
 </html>
