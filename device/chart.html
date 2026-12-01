@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - Birth Chart</title>
+<!--
+  Birth Chart: a list of placements. Tap one to read about it.
+  Data comes from data/chart-data.js (server/build_chart.py). Works offline.
+  Old-engine rules: var and function only, no JSON, no rgba colours.
+-->
+<style type="text/css">
+  body { margin: 0; padding: 0; background: #0b1030; color: #f3ead3;
+         font-family: sans-serif; font-size: 17px; }
+  #top { background: #161d4a; padding: 5px 12px; border-bottom: 2px solid #d4a017; }
+  #top h1 { margin: 0; font-size: 21px; color: #d4a017; display: inline; }
+  #top a { float: right; color: #f3ead3; font-size: 17px; padding-top: 2px; }
+  #list { float: left; width: 405px; }
+  #detail { margin-left: 420px; padding: 10px 14px 0 0; }
+  #detail h2 { margin: 0; font-size: 21px; color: #d4a017; }
+  #detail p { margin: 9px 0; line-height: 1.3; }
+  #where { color: #b8b0d8; }
+  table { border-collapse: collapse; width: 100%; }
+  tr { cursor: pointer; }
+  tr.on td { background: #2a3160; }
+  td { padding: 0 5px; border-bottom: 1px solid #252c5c; height: 30px; }
+  td.sym { width: 28px; text-align: center; color: #d4a017; font-size: 14px; }
+  td.sym img { width: 26px; height: 26px; vertical-align: middle; }
+  td.deg { text-align: right; }
+  td.house { width: 34px; text-align: right; color: #b8b0d8; }
+  td.rx { width: 24px; color: #ff9a8a; font-size: 14px; }
+  #message { padding: 20px; font-size: 20px; color: #ff9a8a; }
+</style>
+<script type="text/javascript" src="data/chart-data.js"></script>
+</head>
+<body>
+<div id="top"><a href="index.html">Home</a><h1 id="title">Birth Chart</h1></div>
+<div id="message" style="display: none;"></div>
+<div id="content">
+  <div id="list"><table><tbody id="rows"></tbody></table></div>
+  <div id="detail">
+    <h2 id="heading"></h2>
+    <div id="where"></div>
+    <p id="planettext"></p>
+    <p id="signtext"></p>
+    <p id="housetext"></p>
+    <p id="rxtext"></p>
+  </div>
+</div>
+
+<script type="text/javascript">
+var rowList = [];
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
+function setText(id, text) {
+  var e = document.getElementById(id);
+  e.innerHTML = "";
+  e.appendChild(document.createTextNode(text));
+}
+
+function degreeText(p) {
+  return p.degree + "°" + pad(p.minutes) + "'";
+}
+
+function symbolImg(file, label) {
+  var img = document.createElement("img");
+  img.src = "img/" + file + ".png";
+  img.alt = label.substring(0, 2);
+  return img;
+}
+
+function cell(row, className, child) {
+  var td = document.createElement("td");
+  td.className = className;
+  if (typeof child === "string") {
+    td.appendChild(document.createTextNode(child));
+  } else {
+    td.appendChild(child);
+  }
+  row.appendChild(td);
+}
+
+function select(index) {
+  var p = PA_CHART.placements[index];
+  var i;
+  for (i = 0; i < rowList.length; i++) {
+    rowList[i].className = (i === index) ? "on" : "";
+  }
+  setText("heading", p.name + " in " + p.sign);
+  setText("where", degreeText(p) + (p.name === "Rising" ? "" : ", house " + p.house));
+  setText("planettext", PA_TEXT.planets[p.name]);
+  setText("signtext", PA_TEXT.signs[p.sign]);
+  setText("housetext", p.name === "Rising" ?
+    "The Rising sign marks where the 1st house begins." : PA_TEXT.houses[p.house]);
+  setText("rxtext", p.rx === 1 ?
+    "Retrograde at birth: you may notice this energy turning inward." : "");
+}
+
+function addRow(index) {
+  var p = PA_CHART.placements[index];
+  var tr = document.createElement("tr");
+  cell(tr, "sym", p.name === "Rising" ? "AC" :
+    symbolImg("planet-" + p.name.toLowerCase(), p.name));
+  cell(tr, "planet", p.name);
+  cell(tr, "sym", symbolImg("sign-" + p.sign.toLowerCase(), p.sign));
+  cell(tr, "sign", p.sign);
+  cell(tr, "deg", degreeText(p));
+  cell(tr, "house", "H" + p.house);
+  cell(tr, "rx", p.rx === 1 ? "Rx" : "");
+  tr.onclick = function () { select(index); };
+  document.getElementById("rows").appendChild(tr);
+  rowList.push(tr);
+}
+
+function start() {
+  var i;
+  if (typeof PA_CHART === "undefined") {
+    document.getElementById("content").style.display = "none";
+    document.getElementById("message").style.display = "block";
+    setText("message", "The chart file is missing. Copy data/chart-data.js to the N810.");
+    return;
+  }
+  setText("title", PA_CHART.name + "'s Birth Chart");
+  for (i = 0; i < PA_CHART.placements.length; i++) { addRow(i); }
+  select(0);
+}
+
+start();
+</script>
+</body>
+</html>

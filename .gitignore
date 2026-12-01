@@ -23,3 +23,6 @@ __pycache__/
 # Logs and scratch output
 *.log
 tmp/
+
+# Chart made from private birth data, only for copying to the N810
+device/data/chart-data.js
