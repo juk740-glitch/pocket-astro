@@ -1,0 +1,11 @@
+/* Shared look: black ink on paper. */
+body { margin: 0; padding: 0; background: #f2f0e9; color: #121212;
+       font-family: "Courier New", Courier, monospace; font-size: 15px; font-weight: bold; }
+#page { position: relative; width: 700px; height: 396px; margin: 0 auto; }
+#page img { position: absolute; border: 0; }
+#page canvas { position: absolute; }
+.line { position: absolute; height: 18px; }
+.letter { position: absolute; top: 0; width: 10px; height: 18px;
+          background-image: url(img/retro/type.png); }
+a { color: #121212; }
+a.link { position: absolute; padding: 4px 2px; text-decoration: underline; }

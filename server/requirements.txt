@@ -3,3 +3,4 @@
 # pyswisseph builds from C source on arm64, so the server needs
 # build-essential and python3.12-dev installed first (apt).
 pyswisseph==2.10.3.2
+pillow==13.0.0

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - Today's Sky</title>
+<!--
+  Today's Sky: where each planet is today, which ones are retrograde, and
+  the Moon's phase. Data comes from data/positions-data.js, which the server
+  writes (server/build_device_data.py). Works offline.
+
+  Shows the N810's own date. To show another day, open
+  today.html?date=2026-12-02 or use the Previous / Next buttons.
+
+  Old-engine rules (MicroB is Gecko 1.9 alpha): var and function only, no
+  JSON, no text on canvas, no rgba colours.
+-->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<script type="text/javascript" src="retro.js"></script>
+<script type="text/javascript" src="data/positions-data.js"></script>
+</head>
+<body>
+<div id="page">
+  <img src="img/retro/head-today.png" alt="Today's Sky" style="left: 0px; top: 0px;">
+  <canvas id="moon" width="150" height="150" style="left: 22px; top: 64px;"></canvas>
+  <a class="link" href="index.html" style="left: 8px; top: 362px;">Home</a>
+  <a class="link" href="#" id="prev" style="left: 100px; top: 362px;">Previous day</a>
+  <a class="link" href="#" id="today" style="left: 260px; top: 362px;">Today</a>
+  <a class="link" href="#" id="next" style="left: 350px; top: 362px;">Next day</a>
+</div>
+
+<script type="text/javascript">
+var page = document.getElementById("page");
+var RIGHT = 230;   /* left edge of the planet list */
+
+function goTo(key) {
+  location.href = location.pathname + "?date=" + key;
+}
+
+function shiftDays(key, n) {
+  var d = keyToDate(key);
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+
+function typeMoonLine(y, text) {
+  typeOut(page, 97 - text.length * 5, y, text);
+}
+
+function showDay(day) {
+  var i, p, y, name, sign;
+  var anyRetro = false;
+  drawMoon(document.getElementById("moon"), day.moon.angle);
+  typeMoonLine(226, day.moon.phase);
+  typeMoonLine(246, day.moon.lit + "% LIT");
+  for (i = 0; i < day.planets.length; i++) {
+    p = day.planets[i];
+    y = 50 + i * 30;
+    name = PA_PLANET_NAMES[i];
+    sign = PA_SIGN_NAMES[p[0]];
+    addImage(page, RIGHT, y, name, name.substring(0, 2));
+    typeOut(page, RIGHT + 36, y + 3, name);
+    typeOut(page, RIGHT + 126, y + 3, pad(p[1]) + "\u00B0" + pad(p[2]) + "'");
+    addImage(page, RIGHT + 200, y, "sign-" + sign, sign.substring(0, 2));
+    typeOut(page, RIGHT + 236, y + 3, sign);
+    if (p[3] === 1) {
+      typeOut(page, RIGHT + 370, y + 3, "RX");
+      anyRetro = true;
+    }
+  }
+  if (anyRetro) {
+    typeOut(page, 8, 290, "RX = RETROGRADE:");
+    typeOut(page, 8, 308, "SEEMS TO MOVE");
+    typeOut(page, 8, 326, "BACKWARD");
+  }
+}
+
+function start() {
+  var key = wantedDate();
+  var d = keyToDate(key);
+  var day = findDay(key);
+  document.getElementById("prev").onclick = function () { goTo(shiftDays(key, -1)); return false; };
+  document.getElementById("next").onclick = function () { goTo(shiftDays(key, 1)); return false; };
+  document.getElementById("today").onclick = function () { goTo(dateKey(new Date())); return false; };
+  typeOut(page, 536, 10, DAYS[d.getDay()] + " " + shortDate(key) + " " + d.getFullYear());
+  if (day) {
+    showDay(day);
+  } else if (typeof PA_DAYS === "undefined") {
+    typeOut(page, RIGHT, 80, "THE PLANET DATA FILE IS MISSING.");
+  } else {
+    typeOut(page, RIGHT, 80, "NO PLANET DATA FOR THIS DATE.");
+    typeOut(page, RIGHT, 104, "IT COVERS " + PA_DAYS[0].date + " TO " + PA_DAYS[PA_DAYS.length - 1].date + ".");
+    typeOut(page, RIGHT, 128, "CHECK THE N810'S CLOCK.");
+  }
+}
+
+start();
+</script>
+</body>
+</html>

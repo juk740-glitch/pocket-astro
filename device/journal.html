@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - Journal</title>
+<!--
+  Journal: short reflections, saved in this browser's cookies (MicroB has no
+  other storage). One cookie per entry, named pa_j_<number>. Nothing leaves
+  the N810. Clearing the browser's cookies erases the journal.
+  Old-engine rules: var and function only, no JSON, no rgba colours.
+-->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<style type="text/css">
+  #head { position: relative; width: 700px; height: 44px; margin: 0 auto; }
+  #head img { border: 0; }
+  #head a { position: absolute; right: 12px; top: 10px; }
+  #main { width: 680px; margin: 0 auto; padding: 2px 10px 20px 10px; }
+  #prompt { margin: 4px 0 8px 0; }
+  textarea { width: 98%; height: 80px; background: #f2f0e9; color: #121212; border: 2px solid #121212;
+             font-family: "Courier New", Courier, monospace; font-size: 17px; }
+  button { background: #f2f0e9; color: #121212; border: 0; padding: 6px 2px; cursor: pointer;
+           font-family: "Courier New", Courier, monospace; font-size: 17px; font-weight: bold;
+           text-decoration: underline; }
+  #status { margin-left: 14px; }
+  .entry { border-top: 1px solid #121212; padding: 8px 0; margin-top: 8px; }
+  .entry a { float: right; padding: 2px 8px; }
+  .entry .words { white-space: -moz-pre-wrap; white-space: pre-wrap; margin-top: 4px; font-weight: normal; }
+</style>
+<script type="text/javascript" src="data/positions-data.js"></script>
+</head>
+<body>
+<div id="head"><img src="img/retro/head-journal.png" alt="Journal"><a href="index.html">Home</a></div>
+<div id="main">
+  <p id="prompt"></p>
+  <textarea id="words" rows="3" cols="60"></textarea>
+  <div><button type="button" id="save">Save</button><span id="status"></span></div>
+  <div id="entries"></div>
+</div>
+
+<script type="text/javascript">
+var PREFIX = "pa_j_";
+var MAX_ENTRIES = 15;   /* old browsers drop the oldest cookies when there are many */
+var MAX_BYTES = 3500;   /* a cookie holds about 4 KB */
+/* A fixed far-off date: if it were counted from the N810's clock, entries
+   saved while the clock was wrong could vanish once the clock was fixed. */
+var EXPIRES = "; expires=Thu, 01 Jan 2037 00:00:00 GMT; path=/";
+
+function pad(n) {
+  return n < 10 ? "0" + n : "" + n;
+}
+
+function dateKey(d) {
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+function setText(id, text) {
+  var e = document.getElementById(id);
+  e.innerHTML = "";
+  e.appendChild(document.createTextNode(text));
+}
+
+/* All saved entries, newest first. */
+function readEntries() {
+  var parts = document.cookie.split(/;\s*/);
+  var list = [];
+  var i, m, value, cut;
+  for (i = 0; i < parts.length; i++) {
+    m = parts[i].match(/^pa_j_(\d+)=(.*)$/);
+    if (m) {
+      try {
+        value = decodeURIComponent(m[2]);
+        cut = value.indexOf("|");
+        list.push({ id: parseInt(m[1], 10), date: value.substring(0, cut),
+                    words: value.substring(cut + 1) });
+      } catch (e) { /* skip an entry that can't be read */ }
+    }
+  }
+  list.sort(function (a, b) { return b.id - a.id; });
+  return list;
+}
+
+function saveEntry() {
+  var box = document.getElementById("words");
+  var words = box.value.replace(/^\s+|\s+$/g, "");
+  var entries = readEntries();
+  var id = entries.length > 0 ? entries[0].id + 1 : 1;
+  var value, after;
+
+  if (words === "") { setText("status", "Write something first."); return; }
+  if (entries.length >= MAX_ENTRIES) {
+    setText("status", "The journal is full. Delete an entry to make room.");
+    return;
+  }
+  try {
+    value = encodeURIComponent(dateKey(new Date()) + "|" + words);
+  } catch (e) {
+    setText("status", "One of those characters can't be saved.");
+    return;
+  }
+  if (value.length > MAX_BYTES) {
+    setText("status", "Too long to save. Try a shorter entry.");
+    return;
+  }
+  document.cookie = PREFIX + id + "=" + value + EXPIRES;
+
+  /* Read it back, so "Saved" is only shown when it really was. */
+  after = readEntries();
+  if (after.length === entries.length + 1 && after[0].id === id && after[0].words === words) {
+    box.value = "";
+    setText("status", "Saved.");
+  } else {
+    setText("status", "Couldn't save. Your words are still in the box.");
+  }
+  showEntries();
+}
+
+function deleteEntry(id) {
+  if (!confirm("Delete this entry?")) { return; }
+  document.cookie = PREFIX + id + "=; expires=Thu, 01 Jan 1970 00:00:01 GMT; path=/";
+  setText("status", "Deleted.");
+  showEntries();
+}
+
+function addEntry(holder, entry) {
+  var box = document.createElement("div");
+  var link = document.createElement("a");
+  var date = document.createElement("div");
+  var words = document.createElement("div");
+  box.className = "entry";
+  link.href = "#";
+  link.appendChild(document.createTextNode("Delete"));
+  link.onclick = function () { deleteEntry(entry.id); return false; };
+  date.className = "date";
+  date.appendChild(document.createTextNode(entry.date));
+  words.className = "words";
+  words.appendChild(document.createTextNode(entry.words));
+  box.appendChild(link);
+  box.appendChild(date);
+  box.appendChild(words);
+  holder.appendChild(box);
+}
+
+function showEntries() {
+  var holder = document.getElementById("entries");
+  var entries = readEntries();
+  var i;
+  holder.innerHTML = "";
+  for (i = 0; i < entries.length; i++) { addEntry(holder, entries[i]); }
+}
+
+function showPrompt() {
+  var text = "What are you noticing today?";
+  var key = dateKey(new Date());
+  var i;
+  if (typeof PA_DAYS !== "undefined") {
+    for (i = 0; i < PA_DAYS.length; i++) {
+      if (PA_DAYS[i].date === key) {
+        text = "The Moon is in " + PA_SIGN_NAMES[PA_DAYS[i].planets[1][0]] + " (" +
+               PA_DAYS[i].moon.phase + "). What are you noticing today?";
+      }
+    }
+  }
+  setText("prompt", text);
+}
+
+document.getElementById("save").onclick = saveEntry;
+showPrompt();
+showEntries();
+</script>
+</body>
+</html>

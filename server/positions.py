@@ -5,13 +5,15 @@ Usage:
     .venv/bin/python3 positions.py "2026-11-18 14:30"  # a date and time in UTC
 
 For each planet it shows the zodiac sign, the degree within that sign, and
-"Rx" if the planet is retrograde (appears to move backwards from Earth).
+"Rx" if the planet is retrograde (appears to move backwards from Earth),
+then the Moon's phase.
 
 Uses the tropical zodiac and Swiss Ephemeris's built-in Moshier ephemeris,
 which needs no extra data files and is accurate to about a second of arc,
 far finer than astrology needs.
 """
 
+import math
 import sys
 from datetime import datetime, timezone
 
@@ -68,6 +70,35 @@ def planet_positions(moment):
     return results
 
 
+# The Moon moves about 12° a day relative to the Sun, so each main phase
+# (New, quarters, Full) gets a window of ±6°, about one day around the exact
+# moment. Between them are the in-between phases.
+MAIN_PHASE_WINDOW = 6
+MAIN_PHASES = [(0, "New Moon"), (90, "First Quarter"), (180, "Full Moon"), (270, "Last Quarter")]
+BETWEEN_PHASES = ["Waxing Crescent", "Waxing Gibbous", "Waning Gibbous", "Waning Crescent"]
+
+
+def moon_phase(positions):
+    """Return the Moon's phase from a planet_positions() list.
+
+    The phase depends on the angle between the Moon and the Sun as seen from
+    Earth: 0° is a New Moon, 90° First Quarter, 180° Full, 270° Last Quarter.
+    """
+    by_name = {p["name"]: p["longitude"] for p in positions}
+    angle = (by_name["Moon"] - by_name["Sun"]) % 360
+    name = BETWEEN_PHASES[int(angle // 90)]
+    for exact, main_name in MAIN_PHASES:
+        distance = abs((angle - exact + 180) % 360 - 180)  # handles 359° vs 0°
+        if distance <= MAIN_PHASE_WINDOW:
+            name = main_name
+    illuminated = (1 - math.cos(math.radians(angle))) / 2
+    return {
+        "name": name,
+        "angle": angle,                           # 0-360 degrees past New Moon
+        "illuminated": round(illuminated * 100),  # percent of the disc lit
+    }
+
+
 def format_degree(degree):
     """26.04 -> 26°02'"""
     whole = int(degree)
@@ -80,9 +111,12 @@ def format_degree(degree):
 def main():
     moment = parse_moment(sys.argv[1:])
     print(f"Planet positions for {moment:%Y-%m-%d %H:%M} UTC (tropical zodiac)\n")
-    for p in planet_positions(moment):
+    positions = planet_positions(moment)
+    for p in positions:
         rx = "  Rx" if p["retrograde"] else ""
         print(f"  {p['name']:<8} {format_degree(p['degree'])} {p['sign']}{rx}")
+    phase = moon_phase(positions)
+    print(f"\n  Moon phase: {phase['name']}, {phase['illuminated']}% lit")
 
 
 if __name__ == "__main__":

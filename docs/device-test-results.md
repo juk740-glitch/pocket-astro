@@ -7,13 +7,25 @@ decided the interface route: offline HTML pages in the built-in browser.
 
 | Check | Command or method | Result |
 |---|---|---|
-| Python | `python -V` in X Terminal | Not installed ("python not found") |
+| Python (2026-11-18) | `python -V` in X Terminal | Not installed ("python not found") |
+| Python 2.5 (update, 2026-12-01) | Installed on the device; imported `gtk` and `hildon` | Both imports work; a full-screen GTK test window showed |
 | BusyBox web server | `busybox httpd -h` | Not included ("httpd not found") |
 | SSH server | installed `openssh` 4.7 from the archival catalogue (see below) | Works; a Mac can connect |
 
-Without Python, the PyGTK route would mean finding and installing 2008-era
-packages first. Without a web server, the device can't serve pages to itself.
-Both were dropped in favour of plain HTML files.
+On 2026-11-18 there was no Python, so the PyGTK route would have meant finding
+and installing 2008-era packages first. Without a web server, the device can't
+serve pages to itself. Both were dropped in favour of plain HTML files.
+
+### Update, 2026-12-01: Python works
+
+Python 2.5 with `gtk` and `hildon` is now installed, so a native Python app is
+possible after all. These results were reported from the device by the
+project's author. Not recorded yet: exact versions, where the packages came
+from, and memory use and start-up time.
+
+- **The 2026-12-02 demo still uses the HTML app.**
+- **After the demo:** plan a Python app that the N810 starts into, with a
+  hidden way back to the Nokia desktop. Nothing has been designed or built.
 
 ## The browser (MicroB)
 

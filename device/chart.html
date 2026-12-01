@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - Birth Chart</title>
+<!--
+  Birth Chart: a wheel to tap, the closest aspects, and a reading. The wheel
+  (img/chart-wheel.png) and data (data/chart-data.js) both come from
+  server/build_chart.py. Works offline.
+  Old-engine rules: var and function only, no JSON, no text on canvas.
+-->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<script type="text/javascript" src="retro.js"></script>
+<style type="text/css">
+  #page { height: 440px; }
+  a.hit { position: absolute; width: 24px; height: 24px; border: 2px solid transparent;
+          background-image: url(img/retro/blank.png); }
+  a.on { border-color: #121212; }
+  #reading { position: absolute; left: 410px; top: 200px; width: 286px; }
+  #reading p { margin: 0 0 7px 0; line-height: 17px; font-size: 14px; }
+</style>
+<script type="text/javascript" src="data/chart-data.js"></script>
+</head>
+<body>
+<div id="page">
+  <img src="img/retro/head-chart.png" alt="Birth Chart" style="left: 0px; top: 0px;">
+  <img src="img/chart-wheel.png" alt="" style="left: 0px; top: 42px;">
+  <a class="link" href="index.html" style="left: 636px; top: 6px;">Home</a>
+  <a class="link" href="#" id="prev" style="left: 408px; top: 136px;">Previous</a>
+  <a class="link" href="#" id="next" style="left: 500px; top: 136px;">Next</a>
+  <div id="heading"></div>
+  <div id="reading"></div>
+</div>
+
+<script type="text/javascript">
+var page = document.getElementById("page");
+var hits = [];
+var current = 0;
+
+function paragraph(text) {
+  var p = document.createElement("p");
+  p.appendChild(document.createTextNode(text));
+  document.getElementById("reading").appendChild(p);
+}
+
+function select(index) {
+  var list = PA_CHART.placements;
+  var heading = document.getElementById("heading");
+  var i, p, rising;
+  current = (index + list.length) % list.length;
+  p = list[current];
+  rising = p.name === "Rising";
+  for (i = 0; i < hits.length; i++) {
+    hits[i].className = (i === current) ? "hit on" : "hit";
+  }
+  heading.innerHTML = "";
+  typeOut(heading, 410, 164, p.name + " IN " + p.sign);
+  typeOut(heading, 410, 180, pad(p.degree) + "\u00B0" + pad(p.minutes) + "'" +
+          (rising ? "" : "  HOUSE " + p.house) + (p.rx === 1 ? "  RX" : ""));
+  document.getElementById("reading").innerHTML = "";
+  paragraph(PA_TEXT.planets[p.name]);
+  paragraph(PA_TEXT.signs[p.sign]);
+  paragraph(rising ? "The Rising sign marks where the 1st house begins." : PA_TEXT.houses[p.house]);
+  if (p.rx === 1) { paragraph("Retrograde at birth: you may notice this energy turning inward."); }
+}
+
+/* An invisible square over a symbol on the wheel, so it can be tapped. */
+function addHit(index) {
+  var p = PA_CHART.placements[index];
+  var a = document.createElement("a");
+  a.href = "#";
+  a.title = p.name;
+  a.className = "hit";
+  a.style.left = (p.x - 14) + "px";
+  a.style.top = (42 + p.y - 14) + "px";
+  a.onclick = function () { select(index); return false; };
+  page.appendChild(a);
+  hits.push(a);
+}
+
+function addAspect(index) {
+  var a = PA_CHART.aspects[index];
+  var x = 410 + 146 * Math.floor(index / 3);
+  var y = 64 + 23 * (index % 3);
+  addImage(page, x, y, a[0], a[0].substring(0, 2));
+  addImage(page, x + 24, y, "aspect-" + a[1], a[1]);
+  addImage(page, x + 48, y, a[2], a[2].substring(0, 2));
+  typeOut(page, x + 78, y + 3, a[3] + "\u00B0" + pad(a[4]));
+}
+
+function start() {
+  var i;
+  if (typeof PA_CHART === "undefined") {
+    typeOut(page, 410, 60, "THE CHART FILE IS MISSING.");
+    return;
+  }
+  typeOut(page, 410, 46, "CLOSEST ASPECTS");
+  for (i = 0; i < PA_CHART.aspects.length; i++) { addAspect(i); }
+  for (i = 0; i < PA_CHART.placements.length; i++) { addHit(i); }
+  document.getElementById("prev").onclick = function () { select(current - 1); return false; };
+  document.getElementById("next").onclick = function () { select(current + 1); return false; };
+  select(0);
+}
+
+start();
+</script>
+</body>
+</html>
