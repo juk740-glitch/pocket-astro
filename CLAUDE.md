@@ -32,9 +32,14 @@ modern HTTPS) on the server. The N810 shows results and must stay fast.
 The app has a real graphical interface, not a terminal one: HTML pages with
 simple JavaScript, opened as files in the N810's built-in browser (MicroB).
 This was chosen after testing the device; see `docs/device-test-results.md`.
-Python is not installed on the N810 and BusyBox has no web server, so the
-PyGTK route and a web server on the device were dropped. Don't switch routes
-without asking.
+BusyBox has no web server, so a web server on the device was dropped.
+
+**Update, 2026-12-01:** Python 2.5 with `gtk` and `hildon` is now installed on
+the N810 (reported by the user; it was missing in November). The 2026-12-02
+demo stays on HTML. After it, the user wants to plan a Python app that the
+N810 starts into, with a hidden way back to the Nokia desktop. Nothing is
+designed yet: plan it with the user first, and don't switch routes, or set
+anything to start at boot, without asking. A tested way back must come first.
 
 MicroB is a pre-release Gecko 1.9 engine from 2008. Code for it must follow
 these limits:
