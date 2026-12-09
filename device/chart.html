@@ -4,18 +4,18 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
 <title>Pocket Astro - Birth Chart</title>
 <!--
-  Birth Chart: a wheel to tap, the closest aspects, and a reading. The wheel
+  Birth Chart: a wheel that turns like a dial, the closest aspects, and a
+  reading. Drag the wheel round, tap a planet, or use Previous / Next: the
+  planet under the pointer at the top is the one described. The wheel
   (img/chart-wheel.png) and data (data/chart-data.js) both come from
   server/build_chart.py. Works offline.
   Old-engine rules: var and function only, no JSON, no text on canvas.
+  MicroB has no CSS rotation, so the wheel is turned by drawing it on a canvas.
 -->
 <link rel="stylesheet" type="text/css" href="retro.css">
 <script type="text/javascript" src="retro.js"></script>
 <style type="text/css">
-  #page { height: 440px; }
-  a.hit { position: absolute; width: 24px; height: 24px; border: 2px solid transparent;
-          background-image: url(img/retro/blank.png); }
-  a.on { border-color: #121212; }
+  #page { height: 454px; }
   #reading { position: absolute; left: 410px; top: 200px; width: 286px; }
   #reading p { margin: 0 0 7px 0; line-height: 17px; font-size: 14px; }
 </style>
@@ -24,7 +24,8 @@
 <body>
 <div id="page">
   <img src="img/retro/head-chart.png" alt="Birth Chart" style="left: 0px; top: 0px;">
-  <img src="img/chart-wheel.png" alt="" style="left: 0px; top: 42px;">
+  <canvas id="pointer" width="20" height="14" style="left: 188px; top: 42px;"></canvas>
+  <canvas id="wheel" width="396" height="396" style="left: 0px; top: 56px;"></canvas>
   <a class="link" href="index.html" style="left: 636px; top: 6px;">Home</a>
   <a class="link" href="#" id="prev" style="left: 408px; top: 136px;">Previous</a>
   <a class="link" href="#" id="next" style="left: 500px; top: 136px;">Next</a>
@@ -34,8 +35,70 @@
 
 <script type="text/javascript">
 var page = document.getElementById("page");
-var hits = [];
+var canvas = document.getElementById("wheel");
+var C = 198;                 /* middle of the wheel image */
+var MIDDLE = 48;             /* the centre circle stays upright */
+var UP = -Math.PI / 2;       /* where the pointer is */
+var wheel = new Image();
+var ready = false;
 var current = 0;
+var turn = 0;                /* how far the wheel is turned, in radians */
+var drag = null;             /* set while a finger or stylus is down */
+var redraw = null, spinning = null;
+
+/* Keep an angle between -pi and pi. */
+function tidy(a) {
+  while (a > Math.PI) { a -= 2 * Math.PI; }
+  while (a <= -Math.PI) { a += 2 * Math.PI; }
+  return a;
+}
+
+function angleOf(index) {
+  var p = PA_CHART.placements[index];
+  return Math.atan2(p.y - C, p.x - C);
+}
+
+/* Where a planet's symbol is now, on the turned wheel. */
+function spot(index) {
+  var p = PA_CHART.placements[index];
+  var r = Math.sqrt((p.x - C) * (p.x - C) + (p.y - C) * (p.y - C));
+  var a = angleOf(index) + turn;
+  return [C + r * Math.cos(a), C + r * Math.sin(a)];
+}
+
+function draw() {
+  var ctx = canvas.getContext("2d");
+  var s;
+  redraw = null;
+  if (!ready) { return; }
+  ctx.clearRect(0, 0, 396, 396);
+  ctx.save();
+  ctx.translate(C, C);
+  ctx.rotate(turn);
+  ctx.drawImage(wheel, -C, -C);
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(C, C, MIDDLE, 0, Math.PI * 2, false);
+  ctx.clip();
+  ctx.drawImage(wheel, 0, 0);
+  ctx.restore();
+  s = spot(current);
+  ctx.strokeStyle = "#121212";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(s[0] - 14, s[1] - 14, 28, 28);
+}
+
+function drawPointer() {
+  var ctx = document.getElementById("pointer").getContext("2d");
+  ctx.fillStyle = "#121212";
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(20, 0);
+  ctx.lineTo(10, 13);
+  ctx.closePath();
+  ctx.fill();
+}
 
 function paragraph(text) {
   var p = document.createElement("p");
@@ -43,39 +106,118 @@ function paragraph(text) {
   document.getElementById("reading").appendChild(p);
 }
 
+/* Show the reading for one placement. */
 function select(index) {
   var list = PA_CHART.placements;
   var heading = document.getElementById("heading");
-  var i, p, rising;
+  var p, rising;
   current = (index + list.length) % list.length;
   p = list[current];
   rising = p.name === "Rising";
-  for (i = 0; i < hits.length; i++) {
-    hits[i].className = (i === current) ? "hit on" : "hit";
-  }
   heading.innerHTML = "";
   typeOut(heading, 410, 164, p.name + " IN " + p.sign);
-  typeOut(heading, 410, 180, pad(p.degree) + "\u00B0" + pad(p.minutes) + "'" +
+  typeOut(heading, 410, 180, pad(p.degree) + "°" + pad(p.minutes) + "'" +
           (rising ? "" : "  HOUSE " + p.house) + (p.rx === 1 ? "  RX" : ""));
   document.getElementById("reading").innerHTML = "";
   paragraph(PA_TEXT.planets[p.name]);
   paragraph(PA_TEXT.signs[p.sign]);
   paragraph(rising ? "The Rising sign marks where the 1st house begins." : PA_TEXT.houses[p.house]);
   if (p.rx === 1) { paragraph("Retrograde at birth: you may notice this energy turning inward."); }
+  draw();
 }
 
-/* An invisible square over a symbol on the wheel, so it can be tapped. */
-function addHit(index) {
-  var p = PA_CHART.placements[index];
-  var a = document.createElement("a");
-  a.href = "#";
-  a.title = p.name;
-  a.className = "hit";
-  a.style.left = (p.x - 14) + "px";
-  a.style.top = (42 + p.y - 14) + "px";
-  a.onclick = function () { select(index); return false; };
-  page.appendChild(a);
-  hits.push(a);
+/* Turn the wheel the short way round until a placement is under the pointer. */
+function spinTo(index) {
+  var n = PA_CHART.placements.length;
+  var target, start, change, step = 0;
+  index = (index + n) % n;
+  target = tidy(UP - angleOf(index));
+  start = turn;
+  change = tidy(target - start);
+  if (spinning) { clearTimeout(spinning); }
+  current = index;
+  function frame() {
+    var k;
+    step++;
+    k = step / 8;
+    turn = start + change * (1 - (1 - k) * (1 - k));   /* slows down at the end */
+    if (step >= 8) {
+      turn = target;
+      spinning = null;
+      select(index);
+    } else {
+      draw();
+      spinning = setTimeout(frame, 40);
+    }
+  }
+  frame();
+}
+
+/* The placement closest to the pointer, or to a tapped point. */
+function nearestToPointer() {
+  var best = 0, gap = 9, i, g;
+  for (i = 0; i < PA_CHART.placements.length; i++) {
+    g = Math.abs(tidy(angleOf(i) + turn - UP));
+    if (g < gap) { gap = g; best = i; }
+  }
+  return best;
+}
+
+function tappedPlanet(x, y) {
+  var best = -1, gap = 22, i, s, g;
+  for (i = 0; i < PA_CHART.placements.length; i++) {
+    s = spot(i);
+    g = Math.max(Math.abs(s[0] - x), Math.abs(s[1] - y));
+    if (g < gap) { gap = g; best = i; }
+  }
+  return best;
+}
+
+/* Where an event happened, measured from the wheel canvas's corner. */
+function pointIn(e) {
+  var x = 0, y = 0, el = canvas;
+  while (el) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+  return [e.pageX - x, e.pageY - y];
+}
+
+function stop(e) {
+  if (e && e.preventDefault) { e.preventDefault(); }
+  return false;
+}
+
+function press(e) {
+  var p;
+  e = e || window.event;
+  p = pointIn(e);
+  if (spinning) { clearTimeout(spinning); spinning = null; }
+  drag = { x: p[0], y: p[1], angle: Math.atan2(p[1] - C, p[0] - C), turn: turn, moved: 0 };
+  return stop(e);
+}
+
+function move(e) {
+  var p;
+  if (!drag) { return true; }
+  e = e || window.event;
+  p = pointIn(e);
+  drag.moved = Math.max(drag.moved, Math.abs(p[0] - drag.x), Math.abs(p[1] - drag.y));
+  if (drag.moved > 6) {
+    turn = drag.turn + Math.atan2(p[1] - C, p[0] - C) - drag.angle;
+    if (!redraw) { redraw = setTimeout(draw, 50); }   /* at most 20 times a second */
+  }
+  return stop(e);
+}
+
+function release(e) {
+  var was = drag, hit;
+  if (!was) { return true; }
+  drag = null;
+  if (was.moved <= 6) {
+    hit = tappedPlanet(was.x, was.y);
+    if (hit >= 0) { spinTo(hit); }
+  } else {
+    spinTo(nearestToPointer());
+  }
+  return stop(e || window.event);
 }
 
 function addAspect(index) {
@@ -85,7 +227,7 @@ function addAspect(index) {
   addImage(page, x, y, a[0], a[0].substring(0, 2));
   addImage(page, x + 24, y, "aspect-" + a[1], a[1]);
   addImage(page, x + 48, y, a[2], a[2].substring(0, 2));
-  typeOut(page, x + 78, y + 3, a[3] + "\u00B0" + pad(a[4]));
+  typeOut(page, x + 78, y + 3, a[3] + "°" + pad(a[4]));
 }
 
 function start() {
@@ -96,9 +238,15 @@ function start() {
   }
   typeOut(page, 410, 46, "CLOSEST ASPECTS");
   for (i = 0; i < PA_CHART.aspects.length; i++) { addAspect(i); }
-  for (i = 0; i < PA_CHART.placements.length; i++) { addHit(i); }
-  document.getElementById("prev").onclick = function () { select(current - 1); return false; };
-  document.getElementById("next").onclick = function () { select(current + 1); return false; };
+  drawPointer();
+  canvas.onmousedown = press;
+  document.onmousemove = move;
+  document.onmouseup = release;
+  document.getElementById("prev").onclick = function () { spinTo(current - 1); return false; };
+  document.getElementById("next").onclick = function () { spinTo(current + 1); return false; };
+  turn = tidy(UP - angleOf(0));     /* start with the Sun under the pointer */
+  wheel.onload = function () { ready = true; draw(); };
+  wheel.src = "img/chart-wheel.png";
   select(0);
 }
 
