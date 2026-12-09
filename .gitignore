@@ -29,3 +29,6 @@ device/data/chart-data.js
 device/img/chart-wheel.png
 device/data/month-data.js
 device/img/chart-dial/
+device/data/sky-1950.bin
+device/data/setup-data.js
+device/img/night/

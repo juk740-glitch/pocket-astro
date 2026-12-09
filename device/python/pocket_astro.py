@@ -6,6 +6,11 @@ Run on the N810, in X Terminal:
 Uses the same data and images as the HTML pages (../data and ../img).
 The journal is saved in ~/.pocket-astro/journal.txt.
 
+On first start it asks for a name, birth date, time and place
+(setup_flow.py) and works out the chart on the N810 itself (sky_math.py).
+Those details stay in ~/.pocket-astro/me.txt; nothing is sent anywhere.
+NEW CHART on the Birth Chart screen asks again.
+
 To leave, tap EXIT on the Home screen, then SURE?. Hidden ways back to the
 desktop, also on the Home screen: hold the middle of the wheel for 3 seconds,
 or press Esc 3 times within 2 seconds. If anything goes
@@ -27,6 +32,8 @@ import gobject
 import gtk
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import setup_flow                       # noqa: E402  (needs HERE on the path)
 IMAGES = os.path.join(HERE, "..", "img")
 DATA = os.path.join(HERE, "..", "data")
 STORE = os.path.join(os.path.expanduser("~"), ".pocket-astro")
@@ -42,6 +49,7 @@ WHEEL_TOP = 42          # where the turning wheel sits on the chart screen
 POINTER = 0             # where the pointer is: 0 = right of the wheel, by the reading
 COLUMN = 428            # left edge of the chart screen's right-hand column
 KEEP_FRAMES = 4         # turned wheels kept in memory at once
+FRAMES = (DIAL, "night/galaxy-", "night/globe-", "night/ring-")   # big pictures shown in turn
 MAX_LETTERS = 300       # longest journal entry
 PER_PAGE = 3            # journal entries shown at once
 MONTH_TALL = 466        # height of the This Month screen
@@ -141,8 +149,8 @@ class Journal:
         os.rename(self.path + ".new", self.path)
 
 
-class App:
-    def __init__(self):
+class App(setup_flow.Setup):
+    def __init__(self, start="home"):
         self.sky = load_data("positions-data.js")
         self.sky.update(load_data("events-data.js"))
         self.birth = load_data("chart-data.js")
@@ -168,7 +176,8 @@ class App:
         self.drag = None         # [x, y, angle, turn, moved] while the dial is held
         self.spin = None         # timer that turns the dial
         self.frames = []         # turned wheels in memory, oldest first
-        self.has_dial = self.dial_files_found()
+        self.setup_init()        # uses the chart from setup instead, if there is one
+        self.has_dial = self.live or self.dial_files_found()
 
         self.window = gtk.Window()
         self.window.set_title("Pocket Astrologer")
@@ -184,6 +193,28 @@ class App:
         self.window.add(self.area)
         self.window.show_all()
         self.window.fullscreen()
+        if start == "loading":
+            self.start_loading()
+
+    # ---- settings setup_flow.py reads, looked up when needed so tests can change them
+
+    def data_folder(self):
+        return DATA
+
+    def store_folder(self):
+        return STORE
+
+    def load(self, name):
+        return load_data(name)
+
+    def today(self):
+        return today_key()
+
+    def wheel_top(self):
+        return WHEEL_TOP
+
+    def hold_ms(self):
+        return HOLD_MS
 
     # ---- staying safe
 
@@ -204,8 +235,8 @@ class App:
     # ---- drawing tools. x and y are positions on the page.
 
     def image(self, name):
-        if name.startswith(DIAL) and name not in self.images:
-            self.frames.append(name)            # turned wheels are big: keep a few
+        if name.startswith(FRAMES) and name not in self.images:
+            self.frames.append(name)            # frames are big: keep only a few
             if len(self.frames) > KEEP_FRAMES:
                 del self.images[self.frames.pop(0)]
         if name not in self.images:
@@ -294,7 +325,12 @@ class App:
             tall = MONTH_TALL
         self.ox = max((width - 700) // 2, 0)
         self.oy = max((height - tall) // 2, 0)
-        self.win.draw_rectangle(self.paper, True, 0, 0, width, height)
+        background = self.paper
+        if self.page in setup_flow.SETUP_PAGES:      # the night screens use all 800x480
+            self.ox, self.oy = max((width - 800) // 2, 0), max((height - 480) // 2, 0)
+            self.night_colours()
+            background = self.night
+        self.win.draw_rectangle(background, True, 0, 0, width, height)
         self.taps = []
         getattr(self, "draw_" + self.page)()
         return True
@@ -307,6 +343,7 @@ class App:
         self.exiting = False
         self.first = 0
         self.stop_spin()
+        self.stop_ticker()
         self.drag = None
         if page == "chart" and self.has_dial:
             self.dial_turn, self.settled = self.rest_turn(self.chosen), True
@@ -449,6 +486,7 @@ class App:
     def draw_chart(self):
         self.put("retro/head-chart", 0, 0)
         self.link(636, 10, "HOME", self.to("home"))
+        self.link(500, 10, "NEW CHART", self.begin_setup)
         if "PA_CHART" not in self.birth:
             self.big(COLUMN, 60, "THE CHART FILE IS MISSING.")
             return
@@ -520,7 +558,12 @@ class App:
         return 198 + r * math.cos(a), WHEEL_TOP + 198 + r * math.sin(a)
 
     def draw_dial(self):
-        if self.settled:
+        if self.live:                           # worked out here: drawn, not pictures
+            self.draw_live_wheel(self.settled)
+            if self.settled:
+                x, y = self.spot(self.chosen)
+                self.frame(int(round(x)) - 14, int(round(y)) - 14, 28, 28)
+        elif self.settled:
             self.put(DIAL + "planet-%d" % self.chosen, 0, WHEEL_TOP)
             x, y = self.spot(self.chosen)
             self.frame(int(round(x)) - 14, int(round(y)) - 14, 28, 28)
@@ -744,6 +787,9 @@ class App:
         if event.type != gtk.gdk.BUTTON_PRESS:      # ignore double-click repeats
             return True
         x, y = event.x - self.ox, event.y - self.oy
+        if self.page in setup_flow.SETUP_PAGES:
+            self.setup_press(x, y)
+            return True
         if self.page == "home" and (x - 172) ** 2 + (y - 198) ** 2 < 60 ** 2:
             self.cancel_hold()
             self.hold = gobject.timeout_add(HOLD_MS, self.guard(self.held))
@@ -775,6 +821,9 @@ class App:
             self.hold = None
 
     def on_motion(self, area, event):
+        if self.page in setup_flow.SETUP_PAGES:
+            self.setup_motion(event.x - self.ox, event.y - self.oy)
+            return True
         if self.drag is None:
             return True
         x, y = event.x - self.ox, event.y - self.oy
@@ -788,6 +837,9 @@ class App:
 
     def on_release(self, area, event):
         self.cancel_hold()
+        if self.page in setup_flow.SETUP_PAGES:
+            self.setup_release()
+            return True
         if self.drag is not None:
             drag, self.drag = self.drag, None
             if drag[4] <= 6:                     # a tap: turn to the symbol tapped
@@ -810,6 +862,8 @@ class App:
             if len(self.escapes) >= 3:
                 self.leave()
             return True
+        if self.page in setup_flow.SETUP_PAGES:
+            return self.setup_key(name, event.string)
         if self.page != "journal":
             return False
         if name == "BackSpace":
@@ -844,7 +898,7 @@ def report_error():
 
 def main():
     try:
-        App()
+        App("loading")
     except Exception:
         report_error()
         sys.exit(1)
