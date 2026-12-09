@@ -17,6 +17,7 @@ from make_symbols import FONT, PLANET_SYMBOLS, SIGN_SYMBOLS
 from positions import PLANETS, SIGNS
 
 SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
+MONO = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 OUTPUT = Path(__file__).resolve().parent.parent / "device" / "img" / "retro"
 PAPER, INK = (242, 240, 233), (18, 18, 18)
 CELL_W, CELL_H = 10, 18      # must match index.html
@@ -128,11 +129,26 @@ def make_type():
     return image
 
 
+def make_small_type():
+    """Upper and lower case for reading text in the Python app: 8x15 cells."""
+    font = ImageFont.truetype(MONO, 13)
+    chars = [chr(code) for code in range(32, 127)] + ["\u00b0"]
+    image = Image.new("RGB", (len(chars) * 8, 15), PAPER)
+    for i, char in enumerate(chars):
+        cell = Image.new("RGB", (8, 15), PAPER)
+        pen = ImageDraw.Draw(cell)
+        pen.fontmode = "1"
+        pen.text((0, 11), char, font=font, fill=INK, anchor="ls")
+        image.paste(cell, (i * 8, 0))
+    return image
+
+
 def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     make_wheel().save(OUTPUT / "wheel.png")
     make_title().save(OUTPUT / "title.png")
     make_type().save(OUTPUT / "type.png")
+    make_small_type().save(OUTPUT / "type-small.png")
     make_link(PLANET_SYMBOLS["Moon"], "TODAY'S SKY").save(OUTPUT / "menu-today.png")
     make_link(PLANET_SYMBOLS["Sun"], "BIRTH CHART").save(OUTPUT / "menu-chart.png")
     make_link(PLANET_SYMBOLS["Mercury"], "JOURNAL").save(OUTPUT / "menu-journal.png")
