@@ -1,0 +1,47 @@
+{
+  "_about": "Sentence pieces for the This Month page, combined by server/build_month.py. Keep them reflective: 'you may notice', never 'you will'.",
+  "planets": {
+    "Sun": "attention and a wish to be seen",
+    "Mercury": "busy thoughts, talk and messages",
+    "Venus": "warmth, pleasure and a pull toward closeness",
+    "Mars": "drive, heat and some impatience",
+    "Jupiter": "room to grow and an urge to say yes",
+    "Saturn": "limits, effort and a call to build slowly"
+  },
+  "natal": {
+    "Sun": "who you are becoming",
+    "Moon": "what you need to feel at home",
+    "Rising": "how you meet the world",
+    "Mercury": "how you think and speak",
+    "Venus": "what you love and value",
+    "Mars": "how you go after what you want"
+  },
+  "aspects": {
+    "conjunction": {"word": "meets", "question": "What feels newly switched on, and where would you like it to go?"},
+    "opposition": {"word": "faces", "question": "What are you weighing against what? Is there room for both?"},
+    "square": {"word": "presses on", "question": "Where do you feel friction, and what might it be asking you to change?"},
+    "trine": {"word": "flows with", "question": "What comes easily right now that you could lean into?"},
+    "sextile": {"word": "opens a door for", "question": "Is there a small chance here you'd like to take?"}
+  },
+  "houses": {
+    "1": "yourself, your body and how you come across",
+    "2": "money, belongings and what you feel you're worth",
+    "3": "everyday talk, siblings and your neighborhood",
+    "4": "home, family and where you come from",
+    "5": "play, romance and making things",
+    "6": "daily routines, work and your health",
+    "7": "close partners, one-to-one",
+    "8": "trust, shared resources and letting go",
+    "9": "big ideas, study and travel",
+    "10": "your work in the world and your reputation",
+    "11": "friends, groups and hopes for the future",
+    "12": "rest, solitude and what goes unsaid"
+  },
+  "focus": "Your attention may drift toward {theme}.",
+  "focus_then": "From {date} it may turn toward {theme}.",
+  "new_moon": "A natural moment to set an intention around {theme}.",
+  "full_moon": "Something about {theme} may come into view.",
+  "transit": "{planet} brings {brings}. Your {natal} is {means}.",
+  "station_rx": "{planet} turns retrograde: a time that may suit reviewing more than rushing.",
+  "station_direct": "{planet} turns direct: things that felt stuck may start to move again."
+}
