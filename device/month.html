@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>Pocket Astro - This Month</title>
+<!--
+  This Month: the month's sky events read against the birth chart: where the
+  Sun is in your houses, the New and Full Moons, and the planets lining up
+  with your chart. data/month-data.js comes from server/build_month.py.
+  Works offline. To show another month, open month.html?date=2027-01-01.
+  Old-engine rules: var and function only, no JSON, no text on canvas.
+-->
+<link rel="stylesheet" type="text/css" href="retro.css">
+<style type="text/css">
+  #head { position: relative; width: 700px; height: 44px; margin: 0 auto; }
+  #head img { border: 0; }
+  #head a { position: absolute; right: 12px; top: 10px; }
+  #main { width: 680px; margin: 0 auto; padding: 2px 10px 20px 10px; }
+  .row { position: relative; height: 26px; }
+  .row img { position: absolute; border: 0; }
+  .item { border-top: 1px solid #121212; padding-top: 7px; margin-top: 6px; }
+  .item p { margin: 2px 0 4px 0; line-height: 17px; font-size: 14px; }
+</style>
+<script type="text/javascript" src="retro.js"></script>
+<script type="text/javascript" src="data/month-data.js"></script>
+</head>
+<body>
+<div id="head"><img src="img/retro/head-month.png" alt="This Month"><a href="index.html">Home</a></div>
+<div id="main"></div>
+
+<script type="text/javascript">
+var main = document.getElementById("main");
+
+/* A line of typed capitals, in its own row. */
+function row(holder) {
+  var r = document.createElement("div");
+  r.className = "row";
+  holder.appendChild(r);
+  return r;
+}
+
+function addItem(item) {
+  var box = document.createElement("div");
+  var r, p, i;
+  box.className = "item";
+  main.appendChild(box);
+  r = row(box);
+  for (i = 0; i < item.icons.length; i++) {
+    addImage(r, i * 26, 0, item.icons[i], item.icons[i].substring(0, 2));
+  }
+  if (item.date !== "") { typeOut(r, 86, 3, shortDate(item.date)); }
+  typeOut(r, item.date === "" ? 86 : 160, 3, item.title);   /* no date: start where it would */
+  p = document.createElement("p");
+  p.appendChild(document.createTextNode(item.text));
+  box.appendChild(p);
+}
+
+function start() {
+  var want = wantedDate().substring(0, 7);
+  var month = null;
+  var i;
+  if (typeof PA_MONTHS === "undefined") {
+    typeOut(row(main), 0, 3, "THE MONTH DATA FILE IS MISSING.");
+    return;
+  }
+  for (i = 0; i < PA_MONTHS.length; i++) {
+    if (PA_MONTHS[i].month === want) { month = PA_MONTHS[i]; }
+  }
+  if (!month) {
+    typeOut(row(main), 0, 3, "NO DATA FOR THIS MONTH.");
+    typeOut(row(main), 0, 3, "IT COVERS " + PA_MONTHS[0].label + " TO " +
+            PA_MONTHS[PA_MONTHS.length - 1].label + ".");
+    typeOut(row(main), 0, 3, "CHECK THE N810'S CLOCK.");
+    return;
+  }
+  typeOut(row(main), 0, 3, month.label);
+  for (i = 0; i < month.items.length; i++) { addItem(month.items[i]); }
+}
+
+start();
+</script>
+</body>
+</html>
