@@ -370,8 +370,13 @@ class Setup:
     # ---- moving through the questions
 
     def setup_next(self):
+        if self.page == "check":            # Enter here means OPEN MY CHART
+            self.finish_setup()
+            return
+        if self.page not in STEPS and self.page != "name":
+            return                          # the galaxy finishes on its own
         f = self.form
-        steps = STEPS.get(self.page, [""])
+        steps = STEPS[self.page] if self.page in STEPS else [""]
         if self.page == "name":
             if not f["name"].strip():
                 self.setup_status = "TYPE A NAME FIRST"
@@ -394,7 +399,9 @@ class Setup:
             self.area.queue_draw()
             return
         following = {"date": "time", "time": "place", "place": "zone", "zone": "check"}
-        page = following[self.page]
+        page = following.get(self.page)
+        if page is None:
+            return
         if page == "zone" and not f["zone_set"]:
             f["offset"] = guess_zone(f["lon"])
             f["zone_set"] = True
