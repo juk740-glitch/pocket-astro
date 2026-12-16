@@ -9,7 +9,8 @@ The journal is saved in ~/.pocket-astro/journal.txt.
 On first start it asks for a name, birth date, time and place
 (setup_flow.py) and works out the chart on the N810 itself (sky_math.py).
 Those details stay in ~/.pocket-astro/me.txt; nothing is sent anywhere.
-NEW CHART on the Birth Chart screen asks again.
+On the Birth Chart screen, EDIT asks again with the answers filled in, and
+RESET (tapped twice) erases them and starts setup blank.
 
 To leave, tap EXIT on the Home screen, then SURE?. Hidden ways back to the
 desktop, also on the Home screen: hold the middle of the wheel for 3 seconds,
@@ -168,6 +169,7 @@ class App(setup_flow.Setup):
         self.first = 0           # first journal entry shown
         self.deleting = None     # entry waiting for a second tap
         self.exiting = False     # EXIT was tapped once and asks SURE?
+        self.resetting = False   # RESET was tapped once and asks SURE?
         self.taps = []           # (x, y, width, height, action)
         self.escapes = []        # times Esc was pressed
         self.hold = None
@@ -341,6 +343,7 @@ class App(setup_flow.Setup):
         self.status = ""
         self.deleting = None
         self.exiting = False
+        self.resetting = False
         self.first = 0
         self.stop_spin()
         self.stop_ticker()
@@ -486,10 +489,15 @@ class App(setup_flow.Setup):
     def draw_chart(self):
         self.put("retro/head-chart", 0, 0)
         self.link(636, 10, "HOME", self.to("home"))
-        self.link(500, 10, "NEW CHART", self.begin_setup)
         if "PA_CHART" not in self.birth:
-            self.big(COLUMN, 60, "THE CHART FILE IS MISSING.")
+            self.big(10, 60, "NO CHART YET.")
+            self.link(10, 96, "SET UP MY CHART", lambda: self.begin_setup(blank=True))
             return
+        label = "RESET"
+        if self.resetting:
+            label = "SURE?"
+        self.link(440, 10, label, self.reset_chart)
+        self.link(540, 10, "EDIT", self.begin_setup)
         chart, text = self.birth["PA_CHART"], self.birth["PA_TEXT"]
         if self.has_dial:
             self.draw_dial()

@@ -163,15 +163,33 @@ class Setup:
             gobject.source_remove(self.ticker)
             self.ticker = None
 
-    def begin_setup(self):
-        """Start the questions, from the saved details if there are any."""
+    def reset_chart(self):
+        """RESET on the Birth Chart screen: the first tap asks SURE?, the
+        second erases the saved details and starts again with blank answers."""
+        if not self.resetting:
+            self.resetting = True
+            self.area.queue_draw()
+            return
+        try:
+            if os.path.exists(self.me_path):
+                os.remove(self.me_path)
+        except (IOError, OSError):
+            pass
+        self.birth, self.months, self.live, self.me = {}, [], False, None
+        self.has_dial, self.chosen = False, 0
+        self.begin_setup(blank=True)
+
+    def begin_setup(self, blank=False):
+        """Start the questions, from the saved details unless blank."""
         today = self.today()
         now = time.localtime()
         last = min(int(today[0:4]), sky_math.LAST_YEAR)
         form = {"name": "", "year": last, "month": int(today[5:7]), "day": int(today[8:10]),
                 "hour": now[3], "minute": now[4] // 5 * 5, "lat": None, "lon": None,
                 "place": "", "offset": 0, "zone_set": False, "last_year": last}
-        me = sky_math.read_me(self.me_path)
+        me = None
+        if not blank:
+            me = sky_math.read_me(self.me_path)
         if me is not None:
             form.update({"name": me["name"], "year": int(me["date"][0:4]),
                          "month": int(me["date"][5:7]), "day": int(me["date"][8:10]),
